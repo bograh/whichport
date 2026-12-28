@@ -2,7 +2,8 @@
 
 whichport is a terminal tool for developers and sysadmins: it shows which network
 ports are in use on your machine and which program, service or app server is
-using each one.
+using each one. See it in action at
+[bograh.github.io/whichport](https://bograh.github.io/whichport/).
 
 ## What it can do
 
