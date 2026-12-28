@@ -138,6 +138,8 @@ curl -fsSL https://raw.githubusercontent.com/bograh/whichport/main/install.sh | 
 go install github.com/bograh/whichport@latest
 ```
 
+To publish a new version, see [RELEASE.md](RELEASE.md).
+
 ### Updating
 
 When a newer release is out, whichport asks on start whether to update. Press
