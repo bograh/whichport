@@ -162,6 +162,13 @@ func (m Model) footer() string {
 		return confirmStyle.Render(fmt.Sprintf("Stop %s (pid %d) on port %d?", e.Process, e.PID, e.LocalPort)) +
 			"  " + dimStyle.Render("y to confirm · any other key to cancel")
 	}
+	if m.updating {
+		return " " + m.spin.View() + " " + updateStyle.Render("Updating whichport to "+m.newRelease.Tag+"…")
+	}
+	if m.updPrompt && !m.filtering {
+		return updateStyle.Render(fmt.Sprintf("⬆ whichport %s is available (you have v%s). Update now?", m.newRelease.Tag, m.version)) +
+			"  " + dimStyle.Render("y update · n later · s skip this version")
+	}
 	return lipgloss.NewStyle().PaddingLeft(1).Render(m.help.View(keys))
 }
 
@@ -226,6 +233,9 @@ func (m Model) titleBar() string {
 		right = warnStyle.Render("⏸ paused")
 	case !m.lastScan.IsZero():
 		right = dimStyle.Render("↻ " + m.lastScan.Format("15:04:05"))
+	}
+	if m.newRelease != nil && !m.updPrompt && !m.updating {
+		right = updateStyle.Render("⬆ "+m.newRelease.Tag+" available") + " " + right
 	}
 	space := m.width - lipgloss.Width(left) - lipgloss.Width(stats) - lipgloss.Width(right) - 1
 	if space < 1 {

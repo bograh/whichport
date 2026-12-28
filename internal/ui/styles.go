@@ -37,6 +37,9 @@ var (
 			BorderForeground(subtle).Padding(0, 1)
 	labelStyle = lipgloss.NewStyle().Foreground(dim).Width(12)
 
+	updateStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#FFFFFF")).
+			Background(accent).Bold(true).Padding(0, 1)
+
 	confirmStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#FFFFFF")).
 			Background(danger).Bold(true).Padding(0, 1)
 )

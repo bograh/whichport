@@ -3,16 +3,20 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"text/tabwriter"
+	"time"
 
 	"github.com/bograh/whichport/internal/scanner"
 	"github.com/bograh/whichport/internal/ui"
+	"github.com/bograh/whichport/internal/update"
 	tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -25,6 +29,7 @@ Usage:
   whichport <port>...       show what is using the given port(s)
   whichport -l              print a table of listening ports and exit
   whichport --json          print listening ports as JSON and exit
+  whichport --update        update whichport to the latest release
 
 Flags:
 `
@@ -36,6 +41,8 @@ func main() {
 		all     = flag.Bool("a", false, "include non-listening sockets (established connections, etc.)")
 		filter  = flag.String("f", "", "start the interactive view with this filter")
 		showVer = flag.Bool("version", false, "print version and exit")
+		doUpd   = flag.Bool("update", false, "update whichport to the latest release and exit")
+		noCheck = flag.Bool("no-update-check", false, "don't check for a new release on start (or set WHICHPORT_NO_UPDATE_CHECK=1)")
 	)
 	flag.BoolVar(list, "list", false, "alias for -l")
 	flag.BoolVar(all, "all", false, "alias for -a")
@@ -45,9 +52,15 @@ func main() {
 	}
 	flag.Parse()
 
+	update.CleanupOld()
+	cur := currentVersion()
+
 	if *showVer {
-		fmt.Println("whichport", version)
+		fmt.Println("whichport", cur)
 		return
+	}
+	if *doUpd {
+		os.Exit(runUpdate(cur))
 	}
 
 	var ports []int
@@ -62,10 +75,21 @@ func main() {
 
 	interactive := len(ports) == 0 && !*list && !*asJSON && isTerminal(os.Stdout)
 	if interactive {
-		p := tea.NewProgram(ui.New(ui.Config{All: *all, Filter: *filter}), tea.WithAltScreen())
-		if _, err := p.Run(); err != nil {
+		check := !*noCheck && os.Getenv("WHICHPORT_NO_UPDATE_CHECK") == ""
+		p := tea.NewProgram(ui.New(ui.Config{All: *all, Filter: *filter, Version: cur, CheckUpdates: check}), tea.WithAltScreen())
+		final, err := p.Run()
+		if err != nil {
 			fmt.Fprintln(os.Stderr, "whichport:", err)
 			os.Exit(1)
+		}
+		if m, ok := final.(ui.Model); ok {
+			if v, ok := m.UpdatedTo(); ok {
+				fmt.Printf("✓ Updated whichport v%s → v%s. Restarting…\n", cur, v)
+				if err := update.Restart(); err != nil {
+					fmt.Fprintln(os.Stderr, "whichport: restart failed, run whichport again:", err)
+					os.Exit(1)
+				}
+			}
 		}
 		return
 	}
@@ -191,6 +215,47 @@ func printTable(es []scanner.Entry, all bool) {
 		}
 	}
 	tw.Flush()
+}
+
+// currentVersion is the version stamped in by GoReleaser, or, for
+// `go install …@vX.Y.Z` builds, the module version from the build info.
+func currentVersion() string {
+	if version != "dev" {
+		return strings.TrimPrefix(version, "v")
+	}
+	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+		return strings.TrimPrefix(bi.Main.Version, "v")
+	}
+	return version
+}
+
+func runUpdate(cur string) int {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+
+	fmt.Println("Checking for updates…")
+	rel, err := update.LatestRelease(ctx)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "whichport:", err)
+		return 1
+	}
+	if update.IsRelease(cur) {
+		if !update.Newer(rel.Tag, cur) {
+			fmt.Printf("whichport v%s is already the latest version.\n", cur)
+			return 0
+		}
+		fmt.Printf("Updating whichport v%s → %s\n", cur, rel.Tag)
+	} else {
+		fmt.Printf("This is a development build (%s); installing the latest release, %s.\n", cur, rel.Tag)
+	}
+
+	path, err := update.Apply(ctx, rel, func(s string) { fmt.Println("  " + s) })
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "whichport: update failed:", err)
+		return 1
+	}
+	fmt.Printf("✓ Updated %s to %s\n", path, rel.Tag)
+	return 0
 }
 
 func isTerminal(f *os.File) bool {

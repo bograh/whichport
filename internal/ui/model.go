@@ -2,6 +2,7 @@
 package ui
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/bograh/whichport/internal/scanner"
+	"github.com/bograh/whichport/internal/update"
 	"github.com/charmbracelet/bubbles/help"
 	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/bubbles/spinner"
@@ -22,8 +24,10 @@ const refreshEvery = 2 * time.Second
 
 // Config holds startup options from the command line.
 type Config struct {
-	All    bool   // show every socket, not just listeners
-	Filter string // initial filter text
+	All          bool   // show every socket, not just listeners
+	Filter       string // initial filter text
+	Version      string // version of this binary
+	CheckUpdates bool   // look for a newer release on start
 }
 
 type (
@@ -38,6 +42,12 @@ type (
 		err error
 	}
 	clearStatusMsg struct{ id int }
+
+	updateAvailableMsg struct{ rel update.Release }
+	updateDoneMsg      struct {
+		rel update.Release
+		err error
+	}
 )
 
 // Model is the root bubbletea model.
@@ -70,6 +80,22 @@ type Model struct {
 
 	spin spinner.Model
 	help help.Model
+
+	version      string
+	checkUpdates bool
+	newRelease   *update.Release // set when a newer release exists
+	updPrompt    bool            // asking the user whether to update
+	updating     bool
+	restart      bool // quit so main can start the updated binary
+}
+
+// UpdatedTo reports whether the user installed an update from the TUI, and
+// which version, so the caller can restart into it.
+func (m Model) UpdatedTo() (string, bool) {
+	if m.restart && m.newRelease != nil {
+		return m.newRelease.Version(), true
+	}
+	return "", false
 }
 
 // New builds the initial model.
@@ -101,11 +127,41 @@ func New(cfg Config) Model {
 		spin:       sp,
 		help:       h,
 		scanning:   true,
+
+		version:      cfg.Version,
+		checkUpdates: cfg.CheckUpdates,
 	}
 }
 
 func (m Model) Init() tea.Cmd {
-	return tea.Batch(scanCmd(m.showAll), m.spin.Tick, tickCmd())
+	cmds := []tea.Cmd{scanCmd(m.showAll), m.spin.Tick, tickCmd()}
+	if m.checkUpdates {
+		cmds = append(cmds, checkUpdateCmd(m.version))
+	}
+	return tea.Batch(cmds...)
+}
+
+// checkUpdateCmd looks for a newer release in the background. Failures are
+// silent: a missing network should never get in the way of the tool.
+func checkUpdateCmd(current string) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		rel, ok, err := update.Check(ctx, current)
+		if err != nil || !ok {
+			return nil
+		}
+		return updateAvailableMsg{rel}
+	}
+}
+
+func applyUpdateCmd(rel update.Release) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+		defer cancel()
+		_, err := update.Apply(ctx, rel, nil)
+		return updateDoneMsg{rel: rel, err: err}
+	}
 }
 
 func scanCmd(all bool) tea.Cmd {
@@ -182,6 +238,21 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return scanCmd(m.showAll)()
 		}))
 
+	case updateAvailableMsg:
+		rel := msg.rel
+		m.newRelease = &rel
+		m.updPrompt = true
+		return m, nil
+
+	case updateDoneMsg:
+		m.updating = false
+		m.updPrompt = false
+		if msg.err != nil {
+			return m, m.setStatus("update failed: "+msg.err.Error(), true)
+		}
+		m.restart = true
+		return m, tea.Quit
+
 	case clearStatusMsg:
 		if msg.id == m.statusID {
 			m.status = ""
@@ -212,6 +283,25 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			}
 		}
 		return m, m.setStatus("kill cancelled", false)
+	}
+
+	if m.updating {
+		if key.Matches(msg, keys.Quit) {
+			return m, m.setStatus("update in progress, please wait", false)
+		}
+	} else if m.updPrompt && !m.filtering {
+		switch msg.String() {
+		case "y", "Y", "u":
+			m.updating = true
+			return m, applyUpdateCmd(*m.newRelease)
+		case "n", "N", "esc":
+			m.updPrompt = false
+			return m, m.setStatus("update postponed; run whichport --update any time", false)
+		case "s", "S":
+			m.updPrompt = false
+			update.Skip(*m.newRelease)
+			return m, m.setStatus("skipped "+m.newRelease.Tag+"; you'll be asked again for the next release", false)
+		}
 	}
 
 	if m.filtering {
