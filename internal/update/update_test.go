@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -133,7 +134,8 @@ func TestApplyTo(t *testing.T) {
 			if !bytes.Equal(got, newBin) {
 				t.Fatalf("binary not replaced, got %q", got)
 			}
-			if fi, _ := os.Stat(target); fi.Mode().Perm() != 0o755 {
+			// Windows has no Unix permission bits to preserve.
+			if fi, _ := os.Stat(target); runtime.GOOS != "windows" && fi.Mode().Perm() != 0o755 {
 				t.Errorf("mode = %v", fi.Mode())
 			}
 			entries, _ := os.ReadDir(dir)
