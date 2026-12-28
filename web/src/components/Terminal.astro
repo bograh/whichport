@@ -1,0 +1,495 @@
+---
+import { demoRows, categories, catColor } from "../data/site";
+
+const pids = new Set(demoRows.map((r) => r.pid)).size;
+const counts = new Map<string, number>();
+for (const r of demoRows) counts.set(r.category, (counts.get(r.category) ?? 0) + 1);
+const tabs = categories.filter((c) => counts.has(c.name));
+const shortCat = (n: string) => n.replace(" Server", "").replace(" App", "");
+---
+
+<div
+  class="term"
+  data-rows={JSON.stringify(demoRows)}
+  tabindex="0"
+  aria-label="Interactive replica of the whichport terminal view. Use the up and down arrow keys to move between ports, and tab to switch category."
+>
+  <div class="chrome" aria-hidden="true">
+    <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+    <span class="chrome-title">~ — whichport</span>
+  </div>
+
+  <div class="screen">
+    <div class="line titlebar">
+      <span class="badge">⚓ whichport</span>
+      <span class="stats">
+        <b>{demoRows.length}</b> listening · <b>{pids}</b> processes
+      </span>
+      <span class="clock" data-clock>↻ 14:02:11</span>
+    </div>
+
+    <div class="line tabs" role="tablist" aria-label="Categories">
+      <button class="tab on" role="tab" aria-selected="true" data-cat="" style="--c:#9D86FF">
+        All {demoRows.length}
+      </button>
+      {
+        tabs.map((c) => (
+          <button class="tab" role="tab" aria-selected="false" data-cat={c.name} style={`--c:${c.color}`}>
+            {c.name} {counts.get(c.name)}
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="line status"><span data-status>sort: port</span></div>
+
+    <div class="grid head" aria-hidden="true">
+      <span></span><span class="r">PORT▾</span><span class="c-proto">PROTO</span><span class="c-addr">ADDRESS</span><span class="r c-pid">PID</span><span>PROCESS</span><span class="c-user">USER</span><span class="c-svc">SERVICE</span><span>CATEGORY</span>
+    </div>
+
+    <ul class="rows" role="listbox" aria-label="Listening ports">
+      {
+        demoRows.map((r, i) => (
+          <li
+            class="grid row"
+            role="option"
+            aria-selected={i === 3 ? "true" : "false"}
+            data-i={i}
+            data-cat={r.category}
+            style={`--c:${catColor(r.category)}`}
+          >
+            <span class="gutter">▌</span>
+            <span class="r port">{r.port}</span>
+            <span class="c-proto">{r.proto}</span>
+            <span class="c-addr" data-local={r.addr.startsWith("127.") ? "" : undefined}>{r.addr}</span>
+            <span class="r c-pid">{r.pid}</span>
+            <span class="trunc">{r.process}</span>
+            <span class={`c-user trunc${r.user === "root" ? " root" : ""}`}>{r.user}</span>
+            <span class="c-svc trunc">{r.service}</span>
+            <span class="cat trunc">● {shortCat(r.category)}</span>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="detail" aria-live="polite">
+      <div class="d-head">
+        <b data-d="title">Port 3000/tcp</b>
+        <b data-d="service">Next.js dev server</b>
+        <span data-d="cat">● App Server</span>
+      </div>
+      <div class="d-row"><span class="lbl">Process</span><span data-d="process"></span></div>
+      <div class="d-row"><span class="lbl">Command</span><span class="trunc" data-d="command"></span></div>
+      <div class="d-row"><span class="lbl">Listening</span><span data-d="listen"></span></div>
+      <div class="d-row"><span class="lbl">Why</span><span class="dim" data-d="why"></span></div>
+    </div>
+
+    <div class="line help" aria-hidden="true">
+      <span><b>↑/k</b> up</span><span><b>↓/j</b> down</span><span><b>/</b> filter</span><span><b>tab</b> category</span><span class="h-x"><b>s</b> sort</span><span class="h-x"><b>a</b> all sockets</span><span class="h-x"><b>x</b> kill process</span><span><b>?</b> help</span><span><b>q</b> quit</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .term {
+    --t-bg: #0b0d12;
+    --t-text: #e4e4e7;
+    --t-dim: #8a8a94;
+    --t-subtle: #5c5c66;
+    --t-accent: #9d86ff;
+    --t-sel: #2a2540;
+    --t-warn: #f5b94a;
+    --t-ok: #5bd68a;
+
+    container-type: inline-size;
+    background: var(--t-bg);
+    border: 1px solid var(--line-bright);
+    border-radius: 10px;
+    box-shadow:
+      14px 14px 0 -1px var(--signal),
+      14px 14px 0 0 var(--ink),
+      0 40px 80px -20px rgba(0, 0, 0, 0.8);
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: var(--t-text);
+    text-align: left;
+    outline: none;
+  }
+  .term:focus-visible {
+    box-shadow:
+      14px 14px 0 -1px var(--sodium),
+      14px 14px 0 0 var(--ink),
+      0 0 0 2px var(--sodium);
+  }
+
+  .chrome {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 14px;
+    background: #12151c;
+    border-bottom: 1px solid #1d212b;
+  }
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #2a2f3a;
+  }
+  .dot:first-child {
+    background: var(--signal);
+  }
+  .chrome-title {
+    margin-left: auto;
+    margin-right: auto;
+    transform: translateX(-20px);
+    color: var(--t-subtle);
+    font-size: 11px;
+  }
+
+  .screen {
+    padding: 10px 6px 8px;
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-inline: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .badge {
+    background: var(--t-accent);
+    color: #fff;
+    font-weight: 600;
+    padding: 0 8px;
+  }
+  .stats {
+    color: var(--t-dim);
+  }
+  .stats b {
+    color: var(--t-text);
+  }
+  .clock {
+    margin-left: auto;
+    color: var(--t-dim);
+  }
+
+  .tabs {
+    gap: 0;
+    padding-inline: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tab {
+    all: unset;
+    cursor: pointer;
+    padding: 0 8px;
+    color: var(--t-dim);
+    white-space: nowrap;
+  }
+  .tab:hover {
+    color: var(--t-text);
+  }
+  .tab.on {
+    background: var(--c);
+    color: #fff;
+    font-weight: 600;
+  }
+  .tab:focus-visible {
+    outline: 1px solid var(--sodium);
+  }
+
+  .status {
+    justify-content: flex-end;
+    color: var(--t-dim);
+    min-height: 1.75em;
+  }
+  .status .ok {
+    color: var(--t-ok);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 2ch 6ch 7ch minmax(11ch, 1fr) 6ch minmax(9ch, 1.1fr) 9ch minmax(12ch, 2fr) 13ch;
+    column-gap: 2ch;
+    padding-inline: 4px 8px;
+    align-items: center;
+  }
+  .head {
+    color: var(--t-dim);
+    font-weight: 600;
+  }
+  .r {
+    text-align: right;
+  }
+  .trunc {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .row {
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .row[hidden] {
+    display: none;
+  }
+  .row:hover {
+    background: #161a24;
+  }
+  .gutter {
+    color: transparent;
+  }
+  .row[aria-selected="true"] {
+    background: var(--t-sel);
+    font-weight: 600;
+  }
+  .row[aria-selected="true"] .gutter {
+    color: var(--t-accent);
+  }
+  .port {
+    color: var(--c);
+    font-weight: 600;
+  }
+  .cat {
+    color: var(--c);
+  }
+  [data-local] {
+    color: var(--t-dim);
+  }
+  .root {
+    color: var(--t-warn);
+  }
+
+  .detail {
+    margin: 10px 4px 8px;
+    border: 1px solid var(--t-subtle);
+    border-radius: 8px;
+    padding: 4px 12px;
+    min-height: calc(5 * 1.75em + 10px);
+  }
+  .d-head {
+    display: flex;
+    gap: 2ch;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .d-head [data-d="title"] {
+    color: var(--c, var(--t-text));
+  }
+  .d-head [data-d="cat"] {
+    color: var(--c);
+  }
+  .d-row {
+    display: grid;
+    grid-template-columns: 12ch 1fr;
+    white-space: nowrap;
+  }
+  .lbl,
+  .dim {
+    color: var(--t-dim);
+  }
+  .d-row :global(.warn) {
+    color: var(--t-warn);
+  }
+  .d-row :global(.okc) {
+    color: var(--t-ok);
+  }
+  .d-row :global(.dim) {
+    color: var(--t-dim);
+  }
+
+  .help {
+    gap: 2ch;
+    color: var(--t-subtle);
+  }
+  .help b {
+    color: var(--t-dim);
+  }
+
+  /* Like the real TUI, drop low-priority columns when narrow. */
+  @container (max-width: 920px) {
+    .grid {
+      grid-template-columns: 2ch 6ch minmax(11ch, 1fr) 6ch minmax(9ch, 1.1fr) minmax(12ch, 2fr) 13ch;
+    }
+    .c-user,
+    .c-proto {
+      display: none;
+    }
+    .h-x {
+      display: none;
+    }
+  }
+  @container (max-width: 680px) {
+    .term {
+      font-size: 11px;
+    }
+    .grid {
+      grid-template-columns: 2ch 6ch minmax(8ch, 1fr) minmax(12ch, 2fr) 12ch;
+    }
+    .c-addr,
+    .c-pid {
+      display: none;
+    }
+  }
+  @container (max-width: 480px) {
+    .grid {
+      grid-template-columns: 1.5ch 6ch minmax(8ch, 1fr) 11ch;
+      column-gap: 1.5ch;
+    }
+    .c-svc {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import type { DemoRow } from "../data/site";
+
+  for (const term of document.querySelectorAll<HTMLElement>(".term")) {
+    const rows: DemoRow[] = JSON.parse(term.dataset.rows ?? "[]");
+    const items = [...term.querySelectorAll<HTMLLIElement>(".row")];
+    const tabs = [...term.querySelectorAll<HTMLButtonElement>(".tab")];
+    const status = term.querySelector<HTMLElement>("[data-status]")!;
+    const clock = term.querySelector<HTMLElement>("[data-clock]")!;
+    const d = (k: string) => term.querySelector<HTMLElement>(`[data-d="${k}"]`)!;
+    const detail = term.querySelector<HTMLElement>(".detail")!;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let cat = "";
+    let cursor = 3; // start on :3000
+    let paused = false;
+    let statusTimer = 0;
+
+    const visible = () => items.filter((li) => !li.hidden);
+
+    const esc = (s: string) =>
+      s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+    function select(i: number, announce = true) {
+      const vis = visible();
+      if (!vis.length) return;
+      const idx = ((i % vis.length) + vis.length) % vis.length;
+      items.forEach((li) => li.setAttribute("aria-selected", "false"));
+      const li = vis[idx];
+      li.setAttribute("aria-selected", "true");
+      cursor = idx;
+
+      const r = rows[Number(li.dataset.i)];
+      const color = li.style.getPropertyValue("--c");
+      detail.style.setProperty("--c", color);
+      d("title").textContent = `Port ${r.port}/${r.proto}`;
+      d("service").textContent = r.service;
+      d("cat").textContent = `● ${r.category}`;
+      d("process").innerHTML = `<b>${esc(r.process)}</b>  <span class="dim">pid ${r.pid}  user ${esc(r.user)}</span>`;
+      d("command").textContent = r.command;
+      const local = r.addr.startsWith("127.");
+      const conns = r.conns === 0 ? "no active connections" : r.conns === 1 ? "1 active connection" : `${r.conns} active connections`;
+      d("listen").innerHTML =
+        `<span class="${local ? "okc" : "warn"}">${local ? "localhost only" : "all interfaces"}</span>` +
+        `<span class="dim"> (${r.addr}:${r.port}) · ${conns}</span>`;
+      d("why").textContent = r.why;
+
+      if (announce) {
+        term.dispatchEvent(new CustomEvent("whichport:select", { bubbles: true, detail: { port: r.port, color } }));
+      }
+    }
+
+    function setCat(name: string) {
+      cat = name;
+      tabs.forEach((t) => {
+        const on = (t.dataset.cat ?? "") === name;
+        t.classList.toggle("on", on);
+        t.setAttribute("aria-selected", String(on));
+      });
+      items.forEach((li) => (li.hidden = !!name && li.dataset.cat !== name));
+      select(0);
+    }
+
+    function flash(msg: string) {
+      status.innerHTML = `<span class="ok">✓ ${esc(msg)}</span>`;
+      clearTimeout(statusTimer);
+      statusTimer = window.setTimeout(() => (status.textContent = "sort: port"), 2600);
+    }
+
+    items.forEach((li) =>
+      li.addEventListener("click", () => {
+        select(visible().indexOf(li));
+      }),
+    );
+    tabs.forEach((t) => t.addEventListener("click", () => setCat(t.dataset.cat ?? "")));
+
+    term.addEventListener("keydown", (e) => {
+      const tabNames = ["", ...tabs.slice(1).map((t) => t.dataset.cat ?? "")];
+      switch (e.key) {
+        case "ArrowDown":
+        case "j":
+          select(cursor + 1);
+          break;
+        case "ArrowUp":
+        case "k":
+          select(cursor - 1);
+          break;
+        case "Tab": {
+          // Cycle categories like the TUI, but let shift+tab on "All" leave.
+          const pos = tabNames.indexOf(cat);
+          const next = pos + (e.shiftKey ? -1 : 1);
+          if (next < 0 || next >= tabNames.length) return;
+          setCat(tabNames[next]);
+          break;
+        }
+        case "g":
+          select(0);
+          break;
+        case "G":
+          select(visible().length - 1);
+          break;
+        case "x": {
+          const li = visible()[cursor];
+          if (li) flash(`(demo) would stop ${rows[Number(li.dataset.i)].process} after you confirm`);
+          break;
+        }
+        case "r":
+          flash("refreshed");
+          break;
+        case "q":
+          flash("nice try, this one's a website");
+          break;
+        default:
+          return;
+      }
+      e.preventDefault();
+    });
+
+    // Pause the autopilot while someone is driving.
+    term.addEventListener("pointerenter", () => (paused = true));
+    term.addEventListener("pointerleave", () => (paused = false));
+    term.addEventListener("focusin", () => (paused = true));
+    term.addEventListener("focusout", () => (paused = false));
+
+    const tick = () => {
+      const now = new Date();
+      clock.textContent = "↻ " + now.toTimeString().slice(0, 8);
+    };
+    tick();
+    setInterval(tick, 2000);
+
+    if (!reduced) {
+      setInterval(() => {
+        if (!paused && !document.hidden) select(cursor + 1);
+      }, 2200);
+    }
+
+    select(cursor);
+  }
+</script>

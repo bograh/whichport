@@ -1,0 +1,932 @@
+---
+import Base from "../layouts/Base.astro";
+import Terminal from "../components/Terminal.astro";
+import InstallTabs from "../components/InstallTabs.astro";
+import Lookup from "../components/Lookup.astro";
+import {
+  REPO_URL,
+  RELEASES_URL,
+  categories,
+  cliExamples,
+  keys,
+  requirements,
+  latestVersion,
+} from "../data/site";
+
+const version = await latestVersion();
+
+const features = [
+  {
+    berth: "22",
+    title: "Every port, with its owner",
+    body: "Each listening port, with the process, PID, user and full command that hold it.",
+  },
+  {
+    berth: "80",
+    title: "Names the service",
+    body: "PostgreSQL, Redis, nginx, SSH, Docker and more. It reads the command line of Node, Python and Java processes to tell Vite from Next.js, Django from Spring Boot, Tomcat from Kafka.",
+  },
+  {
+    berth: "443",
+    title: "Shows its reasoning",
+    body: "Every port gets one of nine categories, plus a line explaining why: matched by process name, by framework, by container, or by well-known port.",
+  },
+  {
+    berth: "3000",
+    title: "Exposure at a glance",
+    body: "See which ports are open to the network and which are localhost only, how many connections each one has, and every established connection when you want them.",
+  },
+  {
+    berth: "5432",
+    title: "Free a port",
+    body: "Filter, sort, find the process squatting on your port and stop it, after you confirm. The list refreshes every 2 seconds.",
+  },
+  {
+    berth: "8080",
+    title: "Built for scripts too",
+    body: "whichport 8080 answers in one line and exits 1 if the port is free. Use -l for a plain table, --json for everything else.",
+  },
+];
+---
+
+<Base
+  title="whichport: who's using that port?"
+  description="whichport is a terminal tool for developers and sysadmins: it shows which network ports are in use on your machine and which program, service or app server is using each one."
+>
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a class="brand" href="#top" aria-label="whichport home">
+        <span class="anchor" aria-hidden="true">⚓</span> whichport
+      </a>
+      <nav aria-label="Sections">
+        <a href="#features">Features</a>
+        <a href="#try">Try it</a>
+        <a href="#usage">Usage</a>
+        <a href="#install">Install</a>
+        <a class="gh" href={REPO_URL} rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="glow" aria-hidden="true"></div>
+      <div class="ghost" aria-hidden="true"><span data-ghost>:3000</span></div>
+
+      <div class="wrap hero-in">
+        <div class="hero-copy">
+          <p class="eyebrow load" style="--d:0ms">
+            Port explorer · Linux · macOS · Windows
+            {version && <a class="ver" href={`${RELEASES_URL}/tag/${version}`}>{version}</a>}
+          </p>
+          <h1 class="load" style="--d:80ms">
+            Who's docked on <span class="hl">port&nbsp;<span data-hero-port>3000</span></span>?
+          </h1>
+          <p class="lede load" style="--d:180ms">
+            whichport is a terminal tool for developers and sysadmins: it shows which network ports are in use on your
+            machine and which program, service or app server is using each one.
+          </p>
+          <div class="load" style="--d:280ms">
+            <InstallTabs id="hero" />
+          </div>
+        </div>
+
+        <div class="term-wrap load" style="--d:420ms">
+          <Terminal />
+          <p class="term-cap">
+            <span class="pulse" aria-hidden="true"></span> Live replica. Hover to take the wheel, use <kbd>↑</kbd><kbd>↓</kbd>
+            and <kbd>tab</kbd>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div class="hazard" aria-hidden="true"></div>
+
+    <!-- FEATURES -->
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">The manifest</p>
+          <h2>Everything moored<br />on your machine</h2>
+          <p>
+            Port numbers are easy. Knowing it's <em>your</em> forgotten Vite server, a Docker mapping or the system's DNS
+            resolver is the useful part.
+          </p>
+        </div>
+
+        <ol class="berths">
+          {
+            features.map((f, i) => (
+              <li class="berth reveal" style={`--d:${(i % 3) * 90}ms`}>
+                <span class="berth-no">
+                  <small>berth</small>:{f.berth}
+                </span>
+                <h3>{f.title}</h3>
+                <p>{f.body}</p>
+              </li>
+            ))
+          }
+        </ol>
+
+        <div class="strip reveal">
+          <span><b>Linux</b> reads /proc directly</span>
+          <span><b>macOS</b> uses lsof</span>
+          <span><b>Windows</b> uses netstat</span>
+          <span><b>Self-updating</b> asks when a new release is out</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- CATEGORIES -->
+    <section class="section cats-sec">
+      <div class="wrap cats-grid">
+        <div class="section-head reveal">
+          <p class="eyebrow">Signal flags</p>
+          <h2>Nine colours,<br />no guessing</h2>
+          <p>
+            Each port is colour-coded by what's behind it, so a database left open to the network or a stray container
+            mapping stands out in the list.
+          </p>
+        </div>
+        <ul class="flags">
+          {
+            categories.map((c, i) => (
+              <li class="flag reveal" style={`--c:${c.color};--d:${i * 50}ms`}>
+                <span class="swatch" aria-hidden="true" />
+                <span class="flag-name">{c.name}</span>
+                <span class="flag-ex">{c.examples}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <div class="hazard" aria-hidden="true"></div>
+
+    <!-- TRY -->
+    <section class="section" id="try">
+      <div class="wrap try-grid">
+        <div class="section-head reveal">
+          <p class="eyebrow">Harbour lookup</p>
+          <h2>What usually lives on port&nbsp;…</h2>
+          <p>Type a number to see the service and category whichport would expect there.</p>
+        </div>
+        <div class="reveal" style="--d:120ms">
+          <Lookup />
+        </div>
+      </div>
+    </section>
+
+    <!-- USAGE -->
+    <section class="section usage" id="usage">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">Usage</p>
+          <h2>One command,<br />two modes</h2>
+          <p>
+            Run it bare for the interactive view. Pass a port, a flag or a pipe for plain output. Ports owned by other
+            users show as "(hidden)" unless you run it with <code>sudo</code>, or as Administrator on Windows.
+          </p>
+        </div>
+
+        <div class="usage-grid">
+          <div class="panel reveal">
+            <h3 class="panel-h">Commands</h3>
+            <dl class="cmds">
+              {
+                cliExamples.map(([cmd, what]) => (
+                  <>
+                    <dt>
+                      <code>
+                        <span class="p" aria-hidden="true">
+                          ${" "}
+                        </span>
+                        {cmd}
+                      </code>
+                    </dt>
+                    <dd>{what}</dd>
+                  </>
+                ))
+              }
+            </dl>
+          </div>
+
+          <div class="panel reveal" style="--d:120ms">
+            <h3 class="panel-h">Keys in the interactive view</h3>
+            <dl class="keys">
+              {
+                keys.map(([k, what]) => (
+                  <>
+                    <dt>
+                      {k.split(/\s{2}/).map((part) => (
+                        <kbd>{part}</kbd>
+                      ))}
+                    </dt>
+                    <dd>{what}</dd>
+                  </>
+                ))
+              }
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="hazard" aria-hidden="true"></div>
+
+    <!-- INSTALL -->
+    <section class="section" id="install">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">Install</p>
+          <h2>Bring it aboard</h2>
+          <p>
+            The scripts download the latest release, verify it against <code>checksums.txt</code> and put it on your
+            <code>PATH</code>. Pin a version with <code>WHICHPORT_VERSION=v0.1.0</code>, or choose the folder with
+            <code>INSTALL_DIR</code>.
+          </p>
+        </div>
+
+        <div class="install-grid">
+          <div class="reveal">
+            <InstallTabs id="install" />
+            <ul class="where">
+              <li>
+                <b>Linux / macOS</b> installs to <code>/usr/local/bin</code>, or <code>~/.local/bin</code> if that isn't
+                writable.
+              </li>
+              <li>
+                <b>Windows</b> installs to <code>%LOCALAPPDATA%\Programs\whichport</code> and adds it to your user
+                <code>PATH</code>.
+              </li>
+            </ul>
+
+            <div class="update">
+              <h3>Staying current</h3>
+              <p>
+                When a newer release is out, whichport asks on start: <kbd>y</kbd> update and restart, <kbd>n</kbd> ask next
+                time, <kbd>s</kbd> skip that version. It checks at most once a day. Or run:
+              </p>
+              <code class="block"><span class="p" aria-hidden="true">$ </span>whichport --update</code>
+              <p class="small">
+                Turn the check off with <code>--no-update-check</code> or <code>WHICHPORT_NO_UPDATE_CHECK=1</code>.
+                Versions before v0.2.0 have no updater; rerun the install command once.
+              </p>
+            </div>
+          </div>
+
+          <div class="reveal" style="--d:120ms">
+            <div class="table-scroll">
+              <table class="reqs">
+                <caption>Requirements</caption>
+                <thead>
+                  <tr><th scope="col">Requirement</th><th scope="col">Needed for</th><th scope="col">Notes</th></tr>
+                </thead>
+                <tbody>
+                  {
+                    requirements.map(([req, forWhat, notes]) => (
+                      <tr>
+                        <th scope="row">{req}</th>
+                        <td>{forWhat}</td>
+                        <td>{notes || "—"}</td>
+                      </tr>
+                    ))
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <span class="brand"><span class="anchor" aria-hidden="true">⚓</span> whichport</span>
+      <nav aria-label="Project links">
+        <a href={REPO_URL}>Source</a>
+        <a href={RELEASES_URL}>Releases</a>
+        <a href={`${REPO_URL}/issues`}>Issues</a>
+      </nav>
+      <span class="foot-note">Made for everyone who has typed <code>lsof -i :3000</code> one too many times.</span>
+    </div>
+  </footer>
+</Base>
+
+<script>
+  // The hero's headline and ghost number follow the replica's cursor.
+  const heroPort = document.querySelector<HTMLElement>("[data-hero-port]");
+  const ghost = document.querySelector<HTMLElement>("[data-ghost]");
+  document.addEventListener("whichport:select", (e) => {
+    const { port, color } = (e as CustomEvent<{ port: number; color: string }>).detail;
+    if (heroPort && heroPort.textContent !== String(port)) {
+      heroPort.textContent = String(port);
+      heroPort.animate([{ opacity: 0, transform: "translateY(0.25em)" }, { opacity: 1, transform: "none" }], {
+        duration: 320,
+        easing: "cubic-bezier(.2,.7,.2,1)",
+      });
+    }
+    if (ghost) {
+      ghost.textContent = ":" + port;
+      ghost.style.setProperty("--gc", color);
+    }
+  });
+</script>
+
+<style>
+  /* NAV */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in srgb, var(--ink) 78%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-in {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 62px;
+    gap: 1rem;
+  }
+  .brand {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 1.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .anchor {
+    color: var(--signal);
+    font-size: 1.1em;
+  }
+  .nav nav {
+    display: flex;
+    gap: clamp(0.8rem, 2.5vw, 2rem);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .nav nav a {
+    text-decoration: none;
+    color: var(--fog);
+    transition: color 0.2s;
+  }
+  .nav nav a:hover {
+    color: var(--bone);
+  }
+  .nav .gh {
+    color: var(--signal);
+  }
+  @media (max-width: 640px) {
+    .nav nav a:not(.gh):not([href="#install"]) {
+      display: none;
+    }
+  }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(3.5rem, 8vw, 6.5rem) clamp(5rem, 9vw, 7.5rem);
+    isolation: isolate;
+  }
+  .glow {
+    position: absolute;
+    z-index: -2;
+    width: 70vw;
+    height: 70vw;
+    max-width: 1100px;
+    max-height: 1100px;
+    right: -18vw;
+    top: -32vw;
+    background: radial-gradient(closest-side, rgba(255, 181, 71, 0.16), rgba(255, 90, 31, 0.05) 55%, transparent);
+    filter: blur(10px);
+  }
+  .hero::before {
+    /* faint harbour grid */
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -3;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse at 70% 20%, #000 10%, transparent 70%);
+    opacity: 0.45;
+  }
+  .ghost {
+    position: absolute;
+    z-index: -1;
+    right: -2vw;
+    top: clamp(1rem, 4vw, 3rem);
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(9rem, 26vw, 24rem);
+    line-height: 0.8;
+    color: transparent;
+    -webkit-text-stroke: 1.5px color-mix(in srgb, var(--gc, var(--signal)) 45%, transparent);
+    letter-spacing: -0.02em;
+    user-select: none;
+    transition: -webkit-text-stroke-color 0.6s;
+  }
+  @media (max-width: 700px) {
+    .ghost {
+      top: auto;
+      bottom: 34%;
+      opacity: 0.55;
+    }
+  }
+  .hero-in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(3rem, 6vw, 4.5rem);
+  }
+  /* Let wide children (terminal, install command) shrink instead of
+     stretching the page. */
+  .hero-in > *,
+  .hero-copy > *,
+  .cats-grid > *,
+  .try-grid > *,
+  .usage-grid > *,
+  .install-grid > * {
+    min-width: 0;
+  }
+  .hero-copy {
+    display: grid;
+    gap: 1.6rem;
+    max-width: 50rem;
+  }
+  .ver {
+    font-size: 0.68rem;
+    color: var(--ink);
+    background: var(--sodium);
+    padding: 0.1rem 0.45rem;
+    text-decoration: none;
+    letter-spacing: 0.06em;
+    border-radius: 2px;
+  }
+  h1 {
+    font-size: clamp(3.6rem, 10.5vw, 8.4rem);
+    max-width: 11ch;
+  }
+  .hl {
+    color: var(--signal);
+    display: inline-block;
+  }
+  .hl span {
+    display: inline-block;
+  }
+  .lede {
+    margin: 0;
+    font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+    color: var(--fog);
+    max-width: 38rem;
+  }
+  .term-wrap {
+    position: relative;
+    margin-right: 14px;
+  }
+  .term-cap {
+    margin: 1.6rem 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    line-height: 2;
+    color: var(--mist);
+  }
+  .term-cap kbd {
+    border: 1px solid var(--line-bright);
+    border-bottom-width: 2px;
+    padding: 0 0.35rem;
+    border-radius: 3px;
+    color: var(--fog);
+    font-size: 0.65rem;
+  }
+  .pulse {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sea);
+    margin-right: 0.5rem;
+    display: inline-block;
+    vertical-align: middle;
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      box-shadow: 0 0 0 6px transparent;
+      opacity: 0.5;
+    }
+    0% {
+      box-shadow: 0 0 0 0 rgba(67, 198, 184, 0.6);
+    }
+  }
+
+  .load {
+    animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: var(--d);
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+
+  /* FEATURES */
+  .berths {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+    border-top: 1px solid var(--line-bright);
+    border-left: 1px solid var(--line-bright);
+  }
+  .berth {
+    padding: 2rem 1.8rem 2.2rem;
+    border-right: 1px solid var(--line-bright);
+    border-bottom: 1px solid var(--line-bright);
+    position: relative;
+    transition: background 0.3s;
+  }
+  .berth:hover {
+    background: var(--hull);
+  }
+  .berth::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: -1px;
+    width: 0;
+    height: 3px;
+    background: var(--signal);
+    transition: width 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .berth:hover::before {
+    width: calc(100% + 1px);
+  }
+  .berth-no {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 3.4rem;
+    line-height: 1;
+    color: var(--sodium);
+    margin-bottom: 1.2rem;
+  }
+  .berth-no small {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--mist);
+    display: block;
+    margin-bottom: 0.35rem;
+  }
+  .berth h3 {
+    font-size: 1.65rem;
+    margin-bottom: 0.7rem;
+  }
+  .berth p {
+    margin: 0;
+    color: var(--fog);
+    font-size: 0.98rem;
+  }
+  .strip {
+    margin-top: 2.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 2.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--mist);
+  }
+  .strip b {
+    color: var(--bone);
+    font-weight: 600;
+    margin-right: 0.4rem;
+  }
+
+  /* CATEGORIES */
+  .cats-sec {
+    background:
+      radial-gradient(ellipse at 0% 100%, rgba(67, 198, 184, 0.08), transparent 55%),
+      var(--ink);
+  }
+  .cats-grid {
+    display: grid;
+    gap: 2rem 4rem;
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .cats-grid {
+      grid-template-columns: 0.9fr 1.1fr;
+    }
+    .cats-grid .section-head {
+      position: sticky;
+      top: 110px;
+    }
+  }
+  .flags {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .flag {
+    display: grid;
+    grid-template-columns: 42px 11rem 1fr;
+    align-items: center;
+    gap: 1.1rem;
+    padding: 0.85rem 1rem;
+    background: var(--hull);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    transition:
+      border-color 0.25s,
+      transform 0.25s;
+  }
+  .flag:hover {
+    border-color: var(--c);
+    transform: translateX(6px);
+  }
+  .swatch {
+    width: 42px;
+    height: 28px;
+    background:
+      linear-gradient(135deg, var(--c) 50%, color-mix(in srgb, var(--c) 55%, #000) 50%);
+    border-radius: 2px;
+  }
+  .flag-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.35rem;
+    text-transform: uppercase;
+    color: var(--c);
+    line-height: 1;
+  }
+  .flag-ex {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--mist);
+  }
+  @media (max-width: 600px) {
+    .flag {
+      grid-template-columns: 42px 1fr;
+    }
+    .flag-ex {
+      grid-column: 2;
+    }
+  }
+
+  /* TRY */
+  .try-grid {
+    display: grid;
+    gap: 2rem 4rem;
+  }
+  @media (min-width: 960px) {
+    .try-grid {
+      grid-template-columns: 0.8fr 1.2fr;
+      align-items: center;
+    }
+  }
+
+  /* USAGE */
+  .usage {
+    background: var(--hull);
+    border-block: 1px solid var(--line);
+  }
+  .usage-grid {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  }
+  .panel {
+    background: var(--ink);
+    border: 1px solid var(--line-bright);
+    border-radius: var(--radius);
+    padding: 1.6rem 1.6rem 1.2rem;
+  }
+  .panel-h {
+    font-size: 1.4rem;
+    color: var(--sodium);
+    margin-bottom: 1.2rem;
+  }
+  dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0;
+  }
+  dt,
+  dd {
+    padding: 0.62rem 0;
+    border-top: 1px dashed var(--line);
+    margin: 0;
+  }
+  dt {
+    padding-right: 1.4rem;
+  }
+  dd {
+    color: var(--fog);
+    font-size: 0.92rem;
+  }
+  .cmds code {
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+  .p {
+    color: var(--signal);
+  }
+  .keys dt {
+    display: flex;
+    gap: 0.3rem;
+    flex-wrap: wrap;
+  }
+  kbd {
+    font-size: 0.72rem;
+    border: 1px solid var(--line-bright);
+    border-bottom-width: 3px;
+    border-radius: 4px;
+    padding: 0.05rem 0.45rem;
+    background: var(--steel);
+    color: var(--bone);
+    white-space: nowrap;
+  }
+  @media (max-width: 520px) {
+    dl {
+      grid-template-columns: 1fr;
+    }
+    dd {
+      border-top: 0;
+      padding-top: 0;
+    }
+  }
+
+  /* INSTALL */
+  .install-grid {
+    display: grid;
+    gap: 3rem;
+  }
+  @media (min-width: 1040px) {
+    .install-grid {
+      grid-template-columns: 1fr 1.15fr;
+    }
+  }
+  .where {
+    list-style: none;
+    padding: 0;
+    margin: 1.4rem 0 0;
+    display: grid;
+    gap: 0.5rem;
+    color: var(--fog);
+    font-size: 0.92rem;
+  }
+  .where li {
+    padding-left: 1.2rem;
+    position: relative;
+  }
+  .where li::before {
+    content: "→";
+    position: absolute;
+    left: 0;
+    color: var(--signal);
+  }
+  .where b {
+    color: var(--bone);
+    font-weight: 600;
+  }
+  code {
+    font-size: 0.86em;
+    color: var(--bone);
+  }
+  .section-head code,
+  .where code,
+  .update code {
+    background: var(--steel);
+    padding: 0.08em 0.35em;
+    border-radius: 3px;
+  }
+  .update {
+    margin-top: 2.6rem;
+    padding: 1.5rem;
+    border: 1px dashed var(--line-bright);
+    border-radius: var(--radius);
+  }
+  .update h3 {
+    font-size: 1.6rem;
+    margin-bottom: 0.6rem;
+  }
+  .update p {
+    color: var(--fog);
+    margin: 0 0 1rem;
+    font-size: 0.95rem;
+  }
+  .update .small {
+    font-size: 0.85rem;
+    margin: 1rem 0 0;
+    color: var(--mist);
+  }
+  .update code.block {
+    display: block;
+    background: var(--ink);
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--line);
+    font-size: 0.8rem;
+  }
+  .table-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--line-bright);
+    border-radius: var(--radius);
+  }
+  .reqs {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    min-width: 560px;
+  }
+  .reqs caption {
+    text-align: left;
+    font-family: var(--font-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 1.4rem;
+    color: var(--sodium);
+    padding: 1.2rem 1.2rem 0.8rem;
+  }
+  .reqs th,
+  .reqs td {
+    text-align: left;
+    vertical-align: top;
+    padding: 0.75rem 1.2rem;
+    border-top: 1px solid var(--line);
+  }
+  .reqs thead th {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--mist);
+    font-weight: 400;
+  }
+  .reqs tbody th {
+    font-weight: 600;
+    color: var(--bone);
+  }
+  .reqs td {
+    color: var(--fog);
+  }
+  .reqs tbody tr:hover {
+    background: var(--hull);
+  }
+
+  /* FOOTER */
+  .foot {
+    border-top: 1px solid var(--line);
+    padding-block: 2.5rem;
+  }
+  .foot-in {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 2.5rem;
+  }
+  .foot nav {
+    display: flex;
+    gap: 1.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .foot nav a {
+    color: var(--fog);
+    text-decoration: none;
+  }
+  .foot nav a:hover {
+    color: var(--signal);
+  }
+  .foot-note {
+    margin-left: auto;
+    color: var(--mist);
+    font-size: 0.85rem;
+  }
+  .foot-note code {
+    color: var(--fog);
+  }
+</style>

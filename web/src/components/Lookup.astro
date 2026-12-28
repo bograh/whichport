@@ -1,0 +1,195 @@
+---
+import { wellKnownPorts } from "../data/ports";
+import { categories } from "../data/site";
+
+const colors = Object.fromEntries(categories.map((c) => [c.name, c.color]));
+const quick = [22, 80, 443, 3000, 5173, 5432, 6379, 8080, 9229, 27017];
+---
+
+<div class="lookup" data-ports={JSON.stringify(wellKnownPorts)} data-colors={JSON.stringify(colors)}>
+  <form class="ask" autocomplete="off">
+    <label for="port-q" class="prompt">$ whichport</label>
+    <input
+      id="port-q"
+      name="port"
+      inputmode="numeric"
+      pattern="[0-9]*"
+      maxlength="5"
+      value="5432"
+      aria-describedby="lookup-note"
+      spellcheck="false"
+    />
+    <span class="caret" aria-hidden="true"></span>
+  </form>
+
+  <div class="chips" aria-label="Try a common port">
+    {quick.map((p) => <button type="button" data-port={p}>:{p}</button>)}
+  </div>
+
+  <output class="out" for="port-q" aria-live="polite"></output>
+
+  <p class="note" id="lookup-note">
+    This page can't see your machine, so it shows what usually lives on a port, from the same table whichport
+    falls back on. Run <code>whichport &lt;port&gt;</code> locally for the real owner, PID and command.
+  </p>
+</div>
+
+<style>
+  .lookup {
+    border: 1px solid var(--line-bright);
+    background: var(--hull);
+    border-radius: var(--radius);
+    padding: clamp(1.25rem, 3vw, 2rem);
+    font-family: var(--font-mono);
+    position: relative;
+  }
+  .ask {
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    font-size: clamp(1.2rem, 3.2vw, 2rem);
+    border-bottom: 1px dashed var(--line-bright);
+    padding-bottom: 0.9rem;
+  }
+  .prompt {
+    color: var(--fog);
+    white-space: nowrap;
+  }
+  .prompt::first-letter {
+    color: var(--signal);
+  }
+  input {
+    all: unset;
+    width: 5.5ch;
+    color: var(--sodium);
+    font-weight: 600;
+    caret-color: var(--signal);
+  }
+  input:focus-visible {
+    outline: none;
+    border-bottom: 2px solid var(--sodium);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-block: 1rem 1.4rem;
+  }
+  .chips button {
+    all: unset;
+    cursor: pointer;
+    font-size: 0.72rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--line-bright);
+    color: var(--fog);
+    border-radius: 2px;
+    transition:
+      color 0.15s,
+      border-color 0.15s,
+      background 0.15s;
+  }
+  .chips button:hover,
+  .chips button:focus-visible {
+    color: var(--ink);
+    background: var(--sodium);
+    border-color: var(--sodium);
+  }
+  .out {
+    display: block;
+    min-height: 7.5em;
+    font-size: 0.82rem;
+    line-height: 1.9;
+    white-space: pre-wrap;
+  }
+  .out :global(.k) {
+    color: var(--fog);
+  }
+  .out :global(.v) {
+    color: var(--bone);
+  }
+  .out :global(.c) {
+    color: var(--cat);
+  }
+  .out :global(.big) {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(1.8rem, 4.5vw, 2.8rem);
+    text-transform: uppercase;
+    line-height: 1.1;
+    display: block;
+    color: var(--bone);
+    margin-bottom: 0.3rem;
+  }
+  .out :global(.err) {
+    color: var(--signal);
+  }
+  .note {
+    margin: 1.4rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-body);
+    font-size: 0.88rem;
+    color: var(--mist);
+  }
+  .note code {
+    color: var(--fog);
+    font-size: 0.8rem;
+  }
+</style>
+
+<script>
+  type Info = { service: string; category: string };
+
+  for (const box of document.querySelectorAll<HTMLElement>(".lookup")) {
+    const ports: Record<string, Info> = JSON.parse(box.dataset.ports!);
+    const colors: Record<string, string> = JSON.parse(box.dataset.colors!);
+    const input = box.querySelector<HTMLInputElement>("input")!;
+    const out = box.querySelector<HTMLOutputElement>("output")!;
+
+    const render = () => {
+      const raw = input.value.replace(/\D/g, "");
+      if (raw !== input.value) input.value = raw;
+      const n = Number(raw);
+      if (!raw) {
+        out.innerHTML = `<span class="k">Type a port number.</span>`;
+        return;
+      }
+      if (n < 1 || n > 65535) {
+        out.innerHTML = `<span class="err">whichport: "${raw}" is not a valid port</span>\n<span class="k">Ports run from 1 to 65535.</span>`;
+        return;
+      }
+      const info = ports[String(n)];
+      if (info) {
+        out.style.setProperty("--cat", colors[info.category]);
+        out.innerHTML =
+          `<span class="big">${info.service}</span>` +
+          `<span class="k">category  </span><span class="c">● ${info.category}</span>\n` +
+          `<span class="k">range     </span><span class="v">${n < 1024 ? "privileged (0–1023): traditionally needs root to bind" : n < 49152 ? "registered (1024–49151)" : "dynamic (49152–65535)"}</span>\n` +
+          `<span class="k">on yours  </span><span class="v">whichport ${n}</span>`;
+        return;
+      }
+      out.style.setProperty("--cat", colors["Unknown"]);
+      const hint =
+        n >= 32768
+          ? "Ports this high are usually ephemeral: picked at random by the OS for outgoing connections or short-lived servers."
+          : n < 1024
+            ? "A privileged port with no common service. Whatever binds it probably runs as root."
+            : "No common service lives here. Often a dev server or an app's own choice.";
+      out.innerHTML =
+        `<span class="big">Port ${n}</span>` +
+        `<span class="k">category  </span><span class="c">● Unknown</span>\n` +
+        `<span class="k">hint      </span><span class="v">${hint}</span>\n` +
+        `<span class="k">on yours  </span><span class="v">whichport ${n}</span>`;
+    };
+
+    input.addEventListener("input", render);
+    box.querySelector("form")!.addEventListener("submit", (e) => e.preventDefault());
+    box.querySelectorAll<HTMLButtonElement>("[data-port]").forEach((b) =>
+      b.addEventListener("click", () => {
+        input.value = b.dataset.port!;
+        render();
+      }),
+    );
+    render();
+  }
+</script>

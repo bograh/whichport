@@ -1,0 +1,189 @@
+---
+import { INSTALL } from "../data/site";
+
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+const options = [
+  { key: "unix", label: "Linux / macOS", cmd: INSTALL.unix, prompt: "$" },
+  { key: "windows", label: "Windows", cmd: INSTALL.windows, prompt: "PS>" },
+  { key: "go", label: "Go", cmd: INSTALL.go, prompt: "$" },
+];
+---
+
+<div class="install" data-install>
+  <div class="itabs" role="tablist" aria-label="Choose your platform">
+    {
+      options.map((o, i) => (
+        <button
+          role="tab"
+          id={`${id}-tab-${o.key}`}
+          aria-controls={`${id}-panel-${o.key}`}
+          aria-selected={i === 0 ? "true" : "false"}
+          tabindex={i === 0 ? 0 : -1}
+          data-key={o.key}
+        >
+          {o.label}
+        </button>
+      ))
+    }
+  </div>
+  {
+    options.map((o, i) => (
+      <div
+        class="ipanel"
+        role="tabpanel"
+        id={`${id}-panel-${o.key}`}
+        aria-labelledby={`${id}-tab-${o.key}`}
+        data-key={o.key}
+        hidden={i !== 0}
+      >
+        <code>
+          <span class="prompt" aria-hidden="true">{o.prompt}</span>
+          <span class="cmd">{o.cmd}</span>
+        </code>
+        <button class="copy" type="button" data-copy={o.cmd} aria-label={`Copy the ${o.label} install command`}>
+          Copy
+        </button>
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .install {
+    border: 1px solid var(--line-bright);
+    background: color-mix(in srgb, var(--hull) 85%, transparent);
+    backdrop-filter: blur(6px);
+    border-radius: var(--radius);
+    max-width: 44rem;
+  }
+  .itabs {
+    display: flex;
+    border-bottom: 1px solid var(--line);
+  }
+  .itabs button {
+    all: unset;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.7rem 1rem;
+    color: var(--mist);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.2s;
+  }
+  .itabs button:hover {
+    color: var(--bone);
+  }
+  .itabs button[aria-selected="true"] {
+    color: var(--bone);
+    border-bottom-color: var(--signal);
+  }
+  .itabs button:focus-visible {
+    outline: 2px solid var(--sodium);
+    outline-offset: -2px;
+  }
+  .ipanel {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.95rem 1rem;
+  }
+  .ipanel[hidden] {
+    display: none;
+  }
+  code {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.8rem;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: thin;
+    padding-block: 0.2rem;
+  }
+  .prompt {
+    color: var(--signal);
+    margin-right: 0.75em;
+    user-select: none;
+  }
+  .copy {
+    all: unset;
+    cursor: pointer;
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.5rem 0.85rem;
+    background: var(--signal);
+    color: var(--ink);
+    font-weight: 600;
+    border-radius: 2px;
+    transition:
+      transform 0.15s,
+      background 0.2s;
+  }
+  .copy:hover {
+    background: var(--sodium);
+  }
+  .copy:active {
+    transform: translateY(1px);
+  }
+  .copy:focus-visible {
+    outline: 2px solid var(--sodium);
+    outline-offset: 2px;
+  }
+  .copy.done {
+    background: var(--sea);
+  }
+</style>
+
+<script>
+  for (const box of document.querySelectorAll<HTMLElement>("[data-install]")) {
+    const tabs = [...box.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+    const panels = [...box.querySelectorAll<HTMLElement>("[role=tabpanel]")];
+
+    const activate = (key: string, focus = false) => {
+      tabs.forEach((t) => {
+        const on = t.dataset.key === key;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+      panels.forEach((p) => (p.hidden = p.dataset.key !== key));
+    };
+
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => activate(t.dataset.key!));
+      t.addEventListener("keydown", (e) => {
+        const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        activate(tabs[(i + d + tabs.length) % tabs.length].dataset.key!, true);
+      });
+    });
+
+    // Default to the visitor's platform.
+    if (/Win/i.test(navigator.platform || navigator.userAgent)) activate("windows");
+
+    box.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((btn) =>
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy!);
+          btn.textContent = "Copied";
+          btn.classList.add("done");
+        } catch {
+          btn.textContent = "Select & copy";
+        }
+        setTimeout(() => {
+          btn.textContent = "Copy";
+          btn.classList.remove("done");
+        }, 1800);
+      }),
+    );
+  }
+</script>
